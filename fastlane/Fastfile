@@ -6,7 +6,7 @@ default_platform(:ios)
 ROOT = File.expand_path("..", __dir__)
 TEAM = "8NZB3465S7"
 BUNDLE = "com.albrare.qurankids"
-VERSION = "1.0.0"
+VERSION = "1.0"
 
 def key_path
   ENV.fetch("ASC_KEY_PATH")
