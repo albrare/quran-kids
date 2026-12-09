@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e5a4a">
 <title>حفّظني القرآن</title>
 <meta name="claude:search" content="تطبيق لتحفيظ القرآن الكريم للأطفال بالتكرار: يختار الطفل السورة والآيات، ويحدد عدد تكرار كل آية وتكرار المقطع كاملاً، مع وقفة ليردد بعد القارئ، ووضع اختبار الحفظ بإخفاء النص، ونجوم تشجيعية. مشغل تلاوة بقرّاء معلّمين مثل الحصري والمنشاوي.">
@@ -28,7 +28,7 @@ button{cursor:pointer}
 <body>
 
 <style>
-header{background:var(--g);color:#fff;padding:0 0 54px;border-radius:0 0 32px 32px}
+header{background:var(--g);color:#fff;padding:env(safe-area-inset-top) 0 54px;border-radius:0 0 32px 32px}
 .waqf{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 12px;text-decoration:none;font-weight:800;font-size:16px;color:#f2b632;padding:8px 12px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.12)}
 .waqf img{height:40px;width:auto;background:#fff;border-radius:10px;padding:3px 6px}
 .waqf b{background:#f2b632;color:#14201c;border-radius:99px;padding:3px 14px;font-size:14px;white-space:nowrap}
@@ -127,7 +127,7 @@ select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);bo
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{flex:1;min-height:44px;border:0;border-radius:12px;background:var(--g2);font-size:15px;font-weight:700;white-space:nowrap;padding:0 8px}
 .seg button[aria-pressed=true]{background:var(--g);color:#fff}
-footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 30px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 calc(30px + env(safe-area-inset-bottom))}
 </style>
 <section class="set" aria-label="الإعدادات">
   <div class="box"><span class="lb">من الآية — إلى الآية</span>
@@ -154,6 +154,10 @@ const C=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,13
 const R=[["Husary_Muallim_128kbps","الحصري — المعلّم (للتحفيظ)"],["Minshawy_Teacher_128kbps","المنشاوي — المعلّم (للتحفيظ)"],["Husary_128kbps","الحصري — مرتّل"],["Minshawy_Murattal_128kbps","المنشاوي — مرتّل"],["Alafasy_128kbps","مشاري العفاسي"],["Abdul_Basit_Murattal_192kbps","عبد الباسط — مرتّل"]];
 const $=id=>document.getElementById(id), ar=n=>Number(n).toLocaleString("ar-SA"), p3=n=>String(n).padStart(3,"0");
 const KEY="hfthni-v1";
+// داخل تطبيق الآيفون: النص العثماني كاملاً وأصوات الفاتحة وجزء عمّ (الحصري المعلّم) مضمّنة وتعمل بلا إنترنت
+const APP=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const OFF="Husary_Muallim_128kbps", isOff=s=>s===1||s>=78;
+let bundled=null;
 let S={s:1,from:1,to:7,ar:3,rr:2,gap:-1,spd:1,hide:0,rec:R[0][0],tab:"amma",stars:0,done:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -186,6 +190,7 @@ $("rec").innerHTML=R.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join("")
 async function loadText(s){
   if(texts[s])return texts[s];
   try{const c=JSON.parse(localStorage.getItem("hfthni-t"+s)||"null");if(c){texts[s]=c;return c}}catch(e){}
+  if(APP){try{bundled=bundled||await (await fetch("quran-text.json")).json();if(bundled[s-1]){texts[s]=bundled[s-1];return texts[s]}}catch(e){}}
   try{
     const r=await fetch(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani`);const j=await r.json();
     const t=j.data.ayahs.map((a,i)=>{let x=a.text.replace(/^﻿/,"");if(i===0&&s!==1&&x.startsWith("بِسْمِ")){x=x.split(" ").slice(4).join(" ")}return x});
@@ -207,7 +212,7 @@ function meta(it){
   $("mRound").textContent=S.rr===0?`الجولة ${ar(round)}`:`الجولة ${ar(round)} من ${ar(S.rr)}`;
   $("dots").innerHTML=Array.from({length:Math.min(it.t,12)},(_,i)=>`<i class="${i<it.k?"f":""}"></i>`).join("");
 }
-function url(a){return `https://everyayah.com/data/${S.rec}/${p3(a?S.s:1)}${p3(a||1)}.mp3`}
+function url(a){const s=a?S.s:1;if(APP&&S.rec===OFF&&isOff(s))return `audio/${p3(s)}${p3(a||1)}.mp3`;return `https://everyayah.com/data/${S.rec}/${p3(a?S.s:1)}${p3(a||1)}.mp3`}
 function setIco(){$("pIco").innerHTML=playing?'<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>':'<path d="M8 5v14l11-7z" transform="matrix(-1 0 0 1 27 0)"/>';$("play").setAttribute("aria-label",playing?"إيقاف مؤقت":"تشغيل");$("slate").classList.toggle("on",playing)}
 async function step(){
   const my=++gen;clearTimeout(timer);$("turn").textContent="";$("err").textContent="";
@@ -243,7 +248,7 @@ function jump(d){
 $("play").onclick=()=>{
   if(playing){playing=false;gen++;clearTimeout(timer);au.pause();setIco();$("turn").textContent="";return}
   playing=true;setIco();
-  if(au.src&&au.currentTime>0&&!au.ended&&q[qi]&&au.src===url(q[qi].a)){au.play().catch(()=>{});}else step();
+  if(au.src&&au.currentTime>0&&!au.ended&&q[qi]&&au.src===new URL(url(q[qi].a),location.href).href){au.play().catch(()=>{});}else step();
 };
 $("next").onclick=()=>jump(1);$("prev").onclick=()=>jump(-1);
 $("grid").onclick=e=>{const b=e.target.closest(".sur");if(!b)return;S.s=+b.dataset.s;S.from=1;S.to=C[S.s-1];save();fillRange();renderGrid();renderSet();reset()};

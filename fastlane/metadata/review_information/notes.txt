@@ -1,0 +1,4 @@
+This is a Quran memorization app for children (Arabic UI). No login is required.
+Tap Play to hear the selected verse; the app repeats each verse and pauses so the child can repeat it.
+Al-Fatiha and Juz Amma (surahs 78–114) with Sheikh Al-Husary (teaching recitation) and the full Uthmani text are bundled in the app and work offline. Other surahs/reciters stream audio from everyayah.com.
+The "زوروا متجرنا" button opens our store website in Safari.

@@ -1,0 +1,80 @@
+name: iOS — App Store
+
+# يُشغَّل يدوياً فقط من تبويب Actions
+on:
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: "المهمة"
+        type: choice
+        default: check
+        options:
+          - check      # يتأكد من المفتاح فقط، لا يغيّر شيئاً
+          - register   # يسجّل رقم التعريف com.albrare.qurankids
+          - beta       # يبني ويرفع إلى TestFlight
+          - metadata   # يرفع الوصف والصور فقط
+          - submit     # يرفع الوصف والصور ويرسل آخر بناء للمراجعة
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_PATH: ${{ runner.temp }}/asc/AuthKey.p8
+      BUILD_NUMBER: ${{ github.run_number }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: المفتاح (من GitHub Secrets إلى ملف مؤقت خارج المستودع)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::error::أضف ASC_KEY_ID و ASC_ISSUER_ID و ASC_KEY_P8 في Settings → Secrets → Actions"; exit 1
+          fi
+          mkdir -p "$(dirname "$ASC_KEY_PATH")"
+          printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
+          chmod 600 "$ASC_KEY_PATH"
+
+      - if: inputs.lane == 'beta'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - if: inputs.lane == 'beta'
+        name: ذاكرة التنزيلات (الأصوات والنص والخطوط)
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: offline-${{ hashFiles('scripts/build-www.mjs') }}
+
+      - if: inputs.lane == 'beta'
+        name: مشروع Xcode من Capacitor
+        run: |
+          xcodebuild -version
+          npm ci
+          bash scripts/prepare-ios.sh
+
+      - name: fastlane
+        run: |
+          case "${{ inputs.lane }}" in
+            metadata) fastlane ios release ;;
+            submit)   SUBMIT=true fastlane ios release ;;
+            *)        fastlane ios "${{ inputs.lane }}" ;;
+          esac
+
+      - if: always()
+        name: حذف المفتاح
+        run: rm -rf "$(dirname "$ASC_KEY_PATH")"

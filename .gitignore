@@ -1,0 +1,15 @@
+node_modules/
+www/
+ios/
+build/
+.cache/
+# مفاتيح وشهادات آبل — ممنوع دخولها المستودع العام
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.keychain*
+AuthKey*
+fastlane/report.xml
+fastlane/README.md
+fastlane/test_output/

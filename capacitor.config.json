@@ -1,0 +1,11 @@
+{
+  "appId": "com.albrare.qurankids",
+  "appName": "حفّظني القرآن",
+  "webDir": "www",
+  "backgroundColor": "#f7efe0",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "App",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

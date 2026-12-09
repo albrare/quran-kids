@@ -1,0 +1,20 @@
+{
+  "name": "quran-kids",
+  "private": true,
+  "version": "1.0.0",
+  "description": "حفّظني القرآن — وقف البراري للرحلات",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "ios:sync": "npm run build && npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.1.1",
+    "@capacitor/ios": "9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1",
+    "sharp": "0.35.6"
+  }
+}
