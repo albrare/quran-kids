@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e5a4a">
 <title>حفّظني القرآن</title>
-<meta name="claude:search" content="تطبيق لتحفيظ القرآن الكريم للأطفال بالتكرار: يختار الطفل السورة والآيات، ويحدد عدد تكرار كل آية وتكرار المقطع كاملاً، مع وقفة ليردد بعد القارئ، ووضع اختبار الحفظ بإخفاء النص، ونجوم تشجيعية. مشغل تلاوة بقرّاء معلّمين مثل الحصري والمنشاوي.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -90,13 +89,30 @@ h1{margin:0;font-size:clamp(26px,6vw,36px);line-height:1.1;font-weight:800}
 .err{color:#c0392b;text-align:center;font-size:15px;min-height:1em;margin:8px 0 0}
 .party{position:absolute;inset:0;pointer-events:none}
 .party i{position:absolute;top:-20px;width:10px;height:14px;border-radius:3px;animation:fall 1.8s ease-in forwards}
+.vw{display:flex;gap:6px;margin-top:10px}
+.vw button{flex:1;min-height:42px;border:0;border-radius:12px;background:var(--g2);font-weight:700;font-size:15px}
+.vw button[aria-pressed=true]{background:var(--g);color:#fff}
+.mp{display:none;width:100%}
+.pg .mp{display:block}.pg #ayah{display:none}
+.pg.slate{display:block;padding:10px 10px 14px;min-height:0}
+.mph{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);margin-bottom:6px}
+.mph button{width:40px;height:40px;border-radius:12px;border:0;background:var(--g2);color:var(--g);font-size:22px;font-weight:800}
+.mpb{position:relative;max-height:62vh;overflow-y:auto;font-family:"Amiri Quran","Amiri",serif;font-size:clamp(20px,4.8vw,27px);line-height:2.25;text-align:justify;text-justify:inter-word;text-align-last:center;word-spacing:.05em;padding:4px 6px;transition:filter .3s}
+.hide .mpb{filter:blur(8px)}
+.mpb .sh{display:block;text-align:center;margin:6px 0;padding:2px 0;border:2px solid var(--gold);border-radius:14px;background:var(--g2);font-size:.9em;color:var(--g)}
+.mpb .bs{display:block;text-align:center;padding:0 8px;border-radius:12px}
+.mpb .ma{border-radius:10px;padding:2px 1px;cursor:pointer;transition:background .25s,color .25s}
+.mpb .ma .n{color:var(--g);font-size:.8em;white-space:nowrap}
+.mpb .cur{background:color-mix(in srgb,var(--gold) 38%,transparent);color:var(--ink);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 38%,transparent)}
 @keyframes fall{to{transform:translateY(520px) rotate(540deg);opacity:0}}
 </style>
 <section class="board" aria-label="لوح التحفيظ">
   <div class="bhead"><h2 id="sName">سورة الفاتحة</h2><span id="sInfo"></span></div>
+  <div class="vw" data-seg="view" role="group" aria-label="طريقة العرض"><button data-v="0">آية آية</button><button data-v="1">صفحة المصحف</button></div>
   <div class="slate" id="slate">
     <div>
       <p class="ayah" id="ayah">اختر سورة واضغط تشغيل</p>
+      <div class="mp" id="mp"><div class="mph"><button id="pgPrev" aria-label="الصفحة السابقة">›</button><span id="pgNo"></span><button id="pgNext" aria-label="الصفحة التالية">‹</button></div><div class="mpb" id="mpb" aria-live="off"></div></div>
       <div class="turn" id="turn" aria-live="polite"></div>
     </div>
   </div>
@@ -158,10 +174,28 @@ const KEY="hfthni-v1";
 const APP=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const OFF="Husary_Muallim_128kbps", isOff=s=>s===1||s>=78;
 let bundled=null;
-let S={s:1,from:1,to:7,ar:3,rr:2,gap:-1,spd:1,hide:0,rec:R[0][0],tab:"amma",stars:0,done:[]};
+let S={s:1,from:1,to:7,ar:3,rr:2,gap:-1,spd:1,hide:0,view:0,rec:R[0][0],tab:"amma",stars:0,done:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const texts={};
+// بداية كل صفحة من صفحات مصحف المدينة (٦٠٤ صفحة): سورة×١٠٠٠+آية
+const PG=[1001,2001,2006,2017,2025,2030,2038,2049,2058,2062,2070,2077,2084,2089,2094,2102,2106,2113,2120,2127,2135,2142,2146,2154,2164,2170,2177,2182,2187,2191,2197,2203,2211,2216,2220,2225,2231,2234,2238,2246,2249,2253,2257,2260,2265,2270,2275,2282,2283,3001,3010,3016,3023,3030,3038,3046,3053,3062,3071,3078,3084,3092,3101,3109,3116,3122,3133,3141,3149,3154,3158,3166,3174,3181,3187,3195,4001,4007,4012,4015,4020,4024,4027,4034,4038,4045,4052,4060,4066,4075,4080,4087,4092,4095,4102,4106,4114,4122,4128,4135,4141,4148,4155,4163,4171,4176,5003,5006,5010,5014,5018,5024,5032,5037,5042,5046,5051,5058,5065,5071,5077,5083,5090,5096,5104,5109,5114,6001,6009,6019,6028,6036,6045,6053,6060,6069,6074,6082,6091,6095,6102,6111,6119,6125,6132,6138,6143,6147,6152,6158,7001,7012,7023,7031,7038,7044,7052,7058,7068,7074,7082,7088,7096,7105,7121,7131,7138,7144,7150,7156,7160,7164,7171,7179,7188,7196,8001,8009,8017,8026,8034,8041,8046,8053,8062,8070,9001,9007,9014,9021,9027,9032,9037,9041,9048,9055,9062,9069,9073,9080,9087,9094,9100,9107,9112,9118,9123,10001,10007,10015,10021,10026,10034,10043,10054,10062,10071,10079,10089,10098,10107,11006,11013,11020,11029,11038,11046,11054,11063,11072,11082,11089,11098,11109,11118,12005,12015,12023,12031,12038,12044,12053,12064,12070,12079,12087,12096,12104,13001,13006,13014,13019,13029,13035,13043,14006,14011,14019,14025,14034,14043,15001,15016,15032,15052,15071,15091,16007,16015,16027,16035,16043,16055,16065,16073,16080,16088,16094,16103,16111,16119,17001,17008,17018,17028,17039,17050,17059,17067,17076,17087,17097,17105,18005,18016,18021,18028,18035,18046,18054,18062,18075,18084,18098,19001,19012,19026,19039,19052,19065,19077,19096,20013,20038,20052,20065,20077,20088,20099,20114,20126,21001,21011,21025,21036,21045,21058,21073,21082,21091,21102,22001,22006,22016,22024,22031,22039,22047,22056,22065,22073,23001,23018,23028,23043,23060,23075,23090,23105,24001,24011,24021,24028,24032,24037,24044,24054,24059,24062,25003,25012,25021,25033,25044,25056,25068,26001,26020,26040,26061,26084,26112,26137,26160,26184,26207,27001,27014,27023,27036,27045,27056,27064,27077,27089,28006,28014,28022,28029,28036,28044,28051,28060,28071,28078,28085,29007,29015,29024,29031,29039,29046,29053,29064,30006,30016,30025,30033,30042,30051,31001,31012,31020,31029,32001,32012,32021,33001,33007,33016,33023,33031,33036,33044,33051,33055,33063,34001,34008,34015,34023,34032,34040,34049,35004,35012,35019,35031,35039,35045,36013,36028,36041,36055,36071,37001,37025,37052,37077,37103,37127,37154,38001,38017,38027,38043,38062,38084,39006,39011,39022,39032,39041,39048,39057,39068,39075,40008,40017,40026,40034,40041,40050,40059,40067,40078,41001,41012,41021,41030,41039,41047,42001,42011,42016,42023,42032,42045,42052,43011,43023,43034,43048,43061,43074,44001,44019,44040,45001,45014,45023,45033,46006,46015,46021,46029,47001,47012,47020,47030,48001,48010,48016,48024,48029,49005,49012,50001,50016,50036,51007,51031,51052,52015,52032,53001,53027,53045,54007,54028,54050,55017,55041,55068,56017,56051,56077,57004,57012,57019,57025,58001,58007,58012,58022,59004,59010,59017,60001,60006,60012,61006,62001,62009,63005,64001,64010,65001,65006,66001,66008,67001,67013,67027,68016,68043,69009,69035,70011,70040,71011,72001,72014,73001,73020,74018,74048,75020,76006,76026,77020,78001,78031,79016,80001,81001,82001,83007,83035,85001,86001,87016,89001,89024,91001,92015,95001,97001,98008,100010,103001,106001,109001,112001];
+const pageOf=(s,a)=>{const k=s*1000+Math.max(1,a);let lo=0,hi=PG.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(PG[m]<=k)lo=m;else hi=m-1}return lo+1};
+let shownPage=0,curA=0,curS=1;
+function pageList(p){const out=[];let s=Math.floor(PG[p-1]/1000),a=PG[p-1]%1000;const end=p<604?PG[p]:999999;
+  while(s<=114&&s*1000+a<end){out.push([s,a]);a++;if(a>C[s-1]){s++;a=1}}return out}
+function markCur(){const b=$("mpb");b.querySelectorAll(".cur").forEach(e=>e.classList.remove("cur"));
+  const el=b.querySelector(curA===0?`.bs[data-s="${curS}"]`:`.ma[data-s="${curS}"][data-a="${curA}"]`);
+  if(el){el.classList.add("cur");b.scrollTop=Math.max(0,el.offsetTop-b.clientHeight/2+el.offsetHeight/2)}}
+async function renderPage(p){
+  p=Math.min(604,Math.max(1,p));const list=pageList(p);const ss=[...new Set(list.map(x=>x[0]))];
+  const tx={};for(const s of ss)tx[s]=await loadText(s);
+  let h="";for(const [s,a] of list){
+    if(a===1){h+=`<span class="sh">سورة ${N[s-1]}</span>`;if(s!==1&&s!==9)h+=`<span class="bs" data-s="${s}">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>`}
+    const t=tx[s]?tx[s][a-1]:"…";h+=`<span class="ma" data-s="${s}" data-a="${a}">${t} <span class="n">﴿${ar(a)}﴾</span></span> `}
+  $("mpb").innerHTML=h;shownPage=p;$("pgNo").textContent=`صفحة ${ar(p)} من ٦٠٤`;markCur();
+}
+async function showPage(a){curS=S.s;curA=a;if(!S.view)return;const p=pageOf(S.s,a||1);if(p!==shownPage)await renderPage(p);else markCur()}
 const au=new Audio(); au.preload="auto";
 let playing=false,q=[],qi=0,round=1,timer=null,gen=0;
 
@@ -181,6 +215,7 @@ function renderSet(){
   $("o_ar").textContent=ar(S.ar);$("o_rr").textContent=S.rr===0?"بلا توقف":ar(S.rr);
   document.querySelectorAll("[data-seg]").forEach(g=>g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===+S[g.dataset.seg]))));
   $("slate").classList.toggle("hide",!!S.hide);
+  $("slate").classList.toggle("pg",!!S.view);if(S.view)showPage(curA);
   au.playbackRate=S.spd;
   $("sName").textContent="سورة "+N[S.s-1];
   $("sInfo").textContent=`الآيات ${ar(S.from)} إلى ${ar(S.to)}`;
@@ -199,6 +234,7 @@ async function loadText(s){
 }
 async function showAyah(a){
   const t=await loadText(S.s);const el=$("ayah");el.textContent="";
+  showPage(a);
   if(a===0){el.textContent="بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";return}
   el.append(t?t[a-1]+" ":"الآية ");const n=document.createElement("span");n.className="n";n.textContent=`﴿${ar(a)}﴾`;el.append(n);
 }
@@ -250,6 +286,9 @@ $("play").onclick=()=>{
   playing=true;setIco();
   if(au.src&&au.currentTime>0&&!au.ended&&q[qi]&&au.src===new URL(url(q[qi].a),location.href).href){au.play().catch(()=>{});}else step();
 };
+$("pgPrev").onclick=()=>renderPage(shownPage-1);$("pgNext").onclick=()=>renderPage(shownPage+1);
+$("mpb").onclick=e=>{const b=e.target.closest(".ma");if(!b||+b.dataset.s!==S.s)return;const i=q.findIndex(x=>x.a===+b.dataset.a);if(i<0)return;
+  qi=i;au.pause();clearTimeout(timer);if(playing)step();else{meta(q[qi]);showAyah(q[qi].a)}};
 $("next").onclick=()=>jump(1);$("prev").onclick=()=>jump(-1);
 $("grid").onclick=e=>{const b=e.target.closest(".sur");if(!b)return;S.s=+b.dataset.s;S.from=1;S.to=C[S.s-1];save();fillRange();renderGrid();renderSet();reset()};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();renderGrid()});
